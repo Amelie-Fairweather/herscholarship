@@ -521,9 +521,6 @@ export default function Read({ account, readerKind }) {
                 {busy === 'backup' ? 'Saving backup…' : 'Download full backup'}
               </button>
             </div>
-            <p className="hint">
-              Contact is at the top of each file, and the financial answers are on the file too. The contact list opens in a spreadsheet. The full backup is every answer, the phone numbers, and the financial answers. Keep that file. The desk keeps the originals.
-            </p>
           </>
         ) : null}
         {actionError ? <p className="field-error">{actionError}</p> : null}
@@ -571,7 +568,6 @@ export default function Read({ account, readerKind }) {
         </div>
       ) : !region ? (
         <div className="wrap">
-          {regions.length === 0 ? <p className="empty-board">No applications have been submitted.</p> : null}
           <div className="choice-grid region-grid">
             {regions.map((item) => (
               <button key={item.name} type="button" className="choice" onClick={() => setRegion(item.name)}>
