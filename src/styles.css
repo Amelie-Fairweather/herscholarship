@@ -1054,6 +1054,9 @@ body.is-story main { margin-top: -77px; }
 .quiz-contacts { margin: -0.4rem 0 1.4rem; max-width: 42rem; }
 .quiz-contacts h2 { font-size: 1.35rem; margin: 0.9rem 0 0.45rem; }
 .quiz-contacts .hint { margin-bottom: 0.55rem; }
+.quiz-answers { flex: 1 0 100%; display: grid; grid-template-columns: 8rem 1fr; gap: 0.15rem 0.8rem; margin: 0.35rem 0 0; }
+.quiz-answers dt { color: var(--muted); font-size: 0.82rem; }
+.quiz-answers dd { margin: 0; }
 .quiz-contacts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
 .quiz-contacts li {
   display: flex;

@@ -99,6 +99,80 @@ const ROUNDS = [
   { id: 'decision', label: 'Decision' },
 ];
 
+const QUIZ_GROUPS = [
+  { id: 'passed', label: 'Passed the eligibility quiz' },
+  { id: 'not_passed', label: 'Did not pass' },
+  { id: 'not_taken', label: 'Signed up, quiz not taken' },
+];
+
+function quizPlace(person) {
+  return [person.school, person.school_city, person.school_state].filter(Boolean).join(', ');
+}
+
+function QuizBoxes({ people, group, onGroup }) {
+  const chosen = QUIZ_GROUPS.find((item) => item.id === group);
+  const shown = chosen ? people.filter((person) => (person.quiz_status || 'passed') === chosen.id) : [];
+
+  if (!chosen) {
+    return (
+      <div className="choice-grid region-grid" aria-label="Eligibility quiz">
+        {QUIZ_GROUPS.map((item) => {
+          const count = people.filter((person) => (person.quiz_status || 'passed') === item.id).length;
+          return (
+            <button key={item.id} type="button" className="choice" onClick={() => onGroup(item.id)}>
+              <strong>{item.label}</strong>
+              <span>{count} {count === 1 ? 'student' : 'students'}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <section className="quiz-contacts" aria-label={chosen.label}>
+      <button type="button" className="btn-text" onClick={() => onGroup('')}>
+        All signups
+      </button>
+      <h2>{chosen.label} · {shown.length}</h2>
+      {chosen.id === 'not_taken' ? <p className="hint">These accounts were created. The eligibility quiz has not been submitted.</p> : null}
+      <ul>
+        {shown.map((person) => {
+          const email = mailHref(person.email);
+          const phone = telHref(person.phone);
+          const place = quizPlace(person);
+          const hasQuiz = person.grade || person.income != null || person.people != null;
+          return (
+            <li key={person.user_id}>
+              <strong>{person.name || 'Name not listed'}</strong>
+              {email ? <a href={email}>{person.email}</a> : null}
+              {phone ? <a href={phone}>{person.phone}</a> : <span>No phone saved</span>}
+              {chosen.id !== 'not_taken' ? (
+                hasQuiz ? (
+                  <dl className="quiz-answers">
+                    <dt>Grade</dt>
+                    <dd>{person.grade === '12' ? '12th' : person.grade || '—'}</dd>
+                    <dt>School</dt>
+                    <dd>{place || '—'}</dd>
+                    <dt>People</dt>
+                    <dd>{person.people ?? '—'}</dd>
+                    <dt>Income</dt>
+                    <dd>{money(person.income)}</dd>
+                    <dt>Line</dt>
+                    <dd>{person.line == null ? '—' : `${money(person.line)} total`}</dd>
+                  </dl>
+                ) : (
+                  <span>The quiz answers are not on the desk yet.</span>
+                )
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export default function Read({ account, readerKind }) {
   const [files, setFiles] = useState([]);
   const [needs, setNeeds] = useState({});
@@ -118,6 +192,7 @@ export default function Read({ account, readerKind }) {
   const [level, setLevel] = useState('');
   const [startedCount, setStartedCount] = useState(null);
   const [quizContacts, setQuizContacts] = useState([]);
+  const [quizGroup, setQuizGroup] = useState('');
 
   async function loadFiles(keepId) {
     const { data, error } = await supabase
@@ -427,35 +502,7 @@ export default function Read({ account, readerKind }) {
           ) : null}
         </div>
         {quizContacts.length ? (
-          <section className="quiz-contacts" aria-label="Quiz contact">
-            {[
-              ['passed', 'Passed the eligibility quiz'],
-              ['not_passed', 'Did not pass'],
-              ['not_taken', 'Signed up, quiz not taken'],
-            ].map(([status, title]) => {
-              const people = quizContacts.filter((person) => (person.quiz_status || 'passed') === status);
-              if (!people.length) return null;
-              return (
-                <div key={status}>
-                  <h2>{title} · {people.length}</h2>
-                  {status === 'not_taken' ? <p className="hint">These accounts were created. The eligibility quiz has not been submitted.</p> : null}
-                  <ul>
-                    {people.map((person) => {
-                      const email = mailHref(person.email);
-                      const phone = telHref(person.phone);
-                      return (
-                        <li key={person.user_id}>
-                          <strong>{person.name || 'Name not listed'}</strong>
-                          {email ? <a href={email}>{person.email}</a> : null}
-                          {phone ? <a href={phone}>{person.phone}</a> : <span>No phone saved</span>}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              );
-            })}
-          </section>
+          <QuizBoxes people={quizContacts} group={quizGroup} onGroup={setQuizGroup} />
         ) : null}
         <p className="lede">
           {region

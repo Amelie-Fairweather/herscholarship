@@ -603,6 +603,7 @@ $$;
 revoke all on function public.record_quiz(text, text, boolean) from public;
 grant execute on function public.record_quiz(text, text, boolean) to authenticated;
 
+drop function if exists public.reader_signups();
 create or replace function public.reader_signups()
 returns table (
   user_id uuid,
@@ -610,7 +611,14 @@ returns table (
   email text,
   phone text,
   quiz_status text,
-  signed_up_at timestamptz
+  signed_up_at timestamptz,
+  grade text,
+  school text,
+  school_city text,
+  school_state text,
+  people integer,
+  income integer,
+  line integer
 )
 language sql
 stable
@@ -631,7 +639,18 @@ as $$
         end
       else 'not_taken'
     end,
-    users.created_at
+    users.created_at,
+    users.raw_user_meta_data -> 'quiz' ->> 'grade',
+    users.raw_user_meta_data -> 'quiz' ->> 'school',
+    users.raw_user_meta_data -> 'quiz' ->> 'schoolCity',
+    users.raw_user_meta_data -> 'quiz' ->> 'schoolState',
+    nullif(users.raw_user_meta_data -> 'quiz' ->> 'household', '')::integer,
+    nullif(users.raw_user_meta_data -> 'quiz' ->> 'income', '')::integer,
+    case
+      when users.raw_user_meta_data ? 'quiz' then
+        least(12, greatest(1, coalesce(nullif(users.raw_user_meta_data -> 'quiz' ->> 'household', '')::integer, 1))) * 65000
+      else null
+    end
   from auth.users as users
   left join public.application_starts as starts on starts.user_id = users.id
   where public.reader_kind() is not null
