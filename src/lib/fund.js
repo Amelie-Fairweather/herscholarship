@@ -1,5 +1,4 @@
 export const PER_PERSON = 65000;
-export const INCOME_CAP = 200000;
 
 export const STORY = [
   {
@@ -47,13 +46,8 @@ export function householdCount(value) {
 
 export function incomeLine(household) {
   const people = householdCount(household);
-  const raw = people * PER_PERSON;
-  return {
-    people,
-    raw,
-    line: Math.min(INCOME_CAP, raw),
-    capped: raw >= INCOME_CAP,
-  };
+  const line = people * PER_PERSON;
+  return { people, raw: line, line };
 }
 
 export function qualifies(answers) {

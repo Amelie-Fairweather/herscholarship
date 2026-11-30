@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Field } from "../components/Bits";
 import SchoolLookup from "../components/SchoolLookup";
-import { INCOME_CAP, PER_PERSON, incomeLine, money, qualifies } from "../lib/fund";
+import { PER_PERSON, incomeLine, money, qualifies } from "../lib/fund";
 import { recordApplicationStart } from "../lib/remote";
 import { authMessage, supabase } from "../lib/supabase";
 
@@ -114,7 +114,7 @@ export default function Quiz({ go, account, quiz, setSession }) {
         <p className="eyebrow">Eligibility quiz</p>
         <h1>Do you qualify?</h1>
         <p className="lede">
-          {`You pass if you are in 12th grade and your parents' yearly income is under $${money(PER_PERSON)} for each person it supports. That line stays under $${money(INCOME_CAP)}.`}
+          {`You pass if you are in 12th grade and your parents' yearly income is under $${money(PER_PERSON)} for each person it supports.`}
         </p>
         <Field id="quiz-grade" label="Grade" error={errors.grade}>
           <select id="quiz-grade" value={form.grade} onChange={(event) => set("grade", event.target.value)}>
