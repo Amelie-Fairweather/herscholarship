@@ -177,8 +177,16 @@ export default function Read({ account, readerKind }) {
     if (startRes.error && /column|schema cache/i.test(startRes.error.message || '')) {
       startRes = await supabase.from('application_starts').select('user_id, name, email, started_at').order('started_at', { ascending: true });
     }
-    const people = startRes.error ? null : startRes.data || [];
-    const fromList = people ? people.length : null;
+    const signups = await supabase.rpc('reader_signups');
+    const people = !signups.error && Array.isArray(signups.data)
+      ? signups.data
+      : startRes.error
+        ? null
+        : (startRes.data || []).map((person) => ({
+            ...person,
+            quiz_status: person.eligible === false ? 'not_passed' : 'passed',
+          }));
+    const fromList = people ? people.filter((person) => person.quiz_status !== 'not_taken').length : null;
     const fromCount = started.error ? null : Number(started.data) || 0;
     if (people) setQuizContacts(people);
     if (fromList != null || fromCount != null) setStartedCount(Math.max(fromList ?? 0, fromCount ?? 0));
@@ -420,21 +428,33 @@ export default function Read({ account, readerKind }) {
         </div>
         {quizContacts.length ? (
           <section className="quiz-contacts" aria-label="Quiz contact">
-            <h2>Quiz contact</h2>
-            <ul>
-              {quizContacts.map((person) => {
-                const email = mailHref(person.email);
-                const phone = telHref(person.phone);
-                return (
-                  <li key={person.user_id}>
-                    <strong>{person.name || 'Name not listed'}</strong>
-                    {person.eligible === false ? <span className="pill">Did not pass</span> : null}
-                    {email ? <a href={email}>{person.email}</a> : null}
-                    {phone ? <a href={phone}>{person.phone}</a> : <span>No phone saved</span>}
-                  </li>
-                );
-              })}
-            </ul>
+            {[
+              ['passed', 'Passed the eligibility quiz'],
+              ['not_passed', 'Did not pass'],
+              ['not_taken', 'Signed up, quiz not taken'],
+            ].map(([status, title]) => {
+              const people = quizContacts.filter((person) => (person.quiz_status || 'passed') === status);
+              if (!people.length) return null;
+              return (
+                <div key={status}>
+                  <h2>{title} · {people.length}</h2>
+                  {status === 'not_taken' ? <p className="hint">These accounts were created. The eligibility quiz has not been submitted.</p> : null}
+                  <ul>
+                    {people.map((person) => {
+                      const email = mailHref(person.email);
+                      const phone = telHref(person.phone);
+                      return (
+                        <li key={person.user_id}>
+                          <strong>{person.name || 'Name not listed'}</strong>
+                          {email ? <a href={email}>{person.email}</a> : null}
+                          {phone ? <a href={phone}>{person.phone}</a> : <span>No phone saved</span>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
           </section>
         ) : null}
         <p className="lede">

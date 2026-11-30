@@ -603,6 +603,50 @@ $$;
 revoke all on function public.record_quiz(text, text, boolean) from public;
 grant execute on function public.record_quiz(text, text, boolean) to authenticated;
 
+create or replace function public.reader_signups()
+returns table (
+  user_id uuid,
+  name text,
+  email text,
+  phone text,
+  quiz_status text,
+  signed_up_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    users.id,
+    left(btrim(coalesce(users.raw_user_meta_data ->> 'name', '')), 120),
+    lower(users.email),
+    left(btrim(coalesce(users.raw_user_meta_data ->> 'phone', '')), 40),
+    case
+      when users.raw_user_meta_data ? 'quiz' or starts.user_id is not null then
+        case
+          when coalesce(starts.eligible, users.raw_user_meta_data -> 'quiz' ->> 'eligible' = 'true', false)
+          then 'passed'
+          else 'not_passed'
+        end
+      else 'not_taken'
+    end,
+    users.created_at
+  from auth.users as users
+  left join public.application_starts as starts on starts.user_id = users.id
+  where public.reader_kind() is not null
+    and users.email is not null
+    and position('@' in users.email) > 1
+    and not exists (
+      select 1 from public.readers
+      where lower(readers.email) = lower(users.email)
+    )
+  order by users.created_at;
+$$;
+
+revoke all on function public.reader_signups() from public;
+grant execute on function public.reader_signups() to authenticated;
+
 -- People who already took the quiz have it saved on their account. Copy them onto the desk.
 insert into public.application_starts (user_id, email, name, phone, eligible, started_at)
 select
