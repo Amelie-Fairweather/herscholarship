@@ -603,6 +603,32 @@ $$;
 revoke all on function public.record_quiz(text, text, boolean) from public;
 grant execute on function public.record_quiz(text, text, boolean) to authenticated;
 
+-- People who already took the quiz have it saved on their account. Copy them onto the desk.
+insert into public.application_starts (user_id, email, name, phone, eligible, started_at)
+select
+  users.id,
+  lower(users.email),
+  left(btrim(coalesce(users.raw_user_meta_data ->> 'name', '')), 120),
+  left(btrim(coalesce(users.raw_user_meta_data ->> 'phone', '')), 40),
+  coalesce(users.raw_user_meta_data -> 'quiz' ->> 'eligible' = 'true', false),
+  coalesce(
+    case
+      when users.raw_user_meta_data -> 'quiz' ->> 'savedAt' ~ '^\d{4}-\d{2}-\d{2}'
+      then (users.raw_user_meta_data -> 'quiz' ->> 'savedAt')::timestamptz
+      else null
+    end,
+    users.created_at
+  )
+from auth.users as users
+where users.raw_user_meta_data ? 'quiz'
+  and users.email is not null
+  and position('@' in users.email) > 1
+on conflict (user_id) do update
+set email = excluded.email,
+    name = excluded.name,
+    phone = excluded.phone,
+    eligible = excluded.eligible;
+
 drop policy if exists "owner reads events" on public.status_events;
 create policy "owner reads events"
   on public.status_events for select

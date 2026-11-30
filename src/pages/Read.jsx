@@ -178,9 +178,10 @@ export default function Read({ account, readerKind }) {
       startRes = await supabase.from('application_starts').select('user_id, name, email, started_at').order('started_at', { ascending: true });
     }
     const people = startRes.error ? null : startRes.data || [];
+    const fromList = people ? people.length : null;
+    const fromCount = started.error ? null : Number(started.data) || 0;
     if (people) setQuizContacts(people);
-    if (people) setStartedCount(people.length);
-    else if (!started.error) setStartedCount(Number(started.data) || 0);
+    if (fromList != null || fromCount != null) setStartedCount(Math.max(fromList ?? 0, fromCount ?? 0));
   }
 
   useEffect(() => {
