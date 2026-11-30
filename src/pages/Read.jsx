@@ -117,7 +117,7 @@ export default function Read({ account, readerKind }) {
   const [region, setRegion] = useState('');
   const [level, setLevel] = useState('');
   const [startedCount, setStartedCount] = useState(null);
-  const [startEmails, setStartEmails] = useState([]);
+  const [quizContacts, setQuizContacts] = useState([]);
 
   async function loadFiles(keepId) {
     const { data, error } = await supabase
@@ -138,12 +138,14 @@ export default function Read({ account, readerKind }) {
     setFiles(data || []);
     const started = await supabase.rpc('started_count');
     setStartedCount(started.error ? null : Number(started.data) || 0);
-    if (readerKind === 'adult') {
-      const startRes = await supabase.from('application_starts').select('email');
-      setStartEmails(startRes.error ? [] : (startRes.data || []).map((row) => row.email));
-    } else {
-      setStartEmails([]);
+    let startRes = await supabase
+      .from('application_starts')
+      .select('user_id, name, email, phone, eligible, started_at')
+      .order('started_at', { ascending: true });
+    if (startRes.error && /column|schema cache/i.test(startRes.error.message || '')) {
+      startRes = await supabase.from('application_starts').select('user_id, name, email, started_at').order('started_at', { ascending: true });
     }
+    setQuizContacts(startRes.error ? [] : startRes.data || []);
     setSelectedId((current) => keepId || current || null);
     if (data?.length) {
       const ids = data.map((file) => file.user_id);
@@ -193,10 +195,10 @@ export default function Read({ account, readerKind }) {
   );
 
   const everyoneMail = useMemo(() => {
-    if (readerKind !== 'adult') return '';
-    const fromFiles = Object.values(contacts).flatMap((contact) => [contact?.studentEmail, contact?.parentEmail]);
-    return mailAllHref([...startEmails, ...fromFiles]);
-  }, [contacts, readerKind, startEmails]);
+    const fromQuiz = quizContacts.map((person) => person.email);
+    const fromFiles = readerKind === 'adult' ? Object.values(contacts).flatMap((contact) => [contact?.studentEmail, contact?.parentEmail]) : [];
+    return mailAllHref([...fromQuiz, ...fromFiles]);
+  }, [contacts, quizContacts, readerKind]);
 
   const regions = useMemo(() => {
     const counts = new Map();
@@ -395,7 +397,7 @@ export default function Read({ account, readerKind }) {
             <strong>{startedCount == null ? '—' : startedCount}</strong>
           </div>
           {everyoneMail ? (
-            <a className="started-mail" href={everyoneMail} aria-label="Email everyone who started">
+            <a className="started-mail" href={everyoneMail} aria-label="Email everyone who took the quiz">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11Z" />
                 <path d="m4 7 8 6 8-6" />
@@ -403,6 +405,25 @@ export default function Read({ account, readerKind }) {
             </a>
           ) : null}
         </div>
+        {quizContacts.length ? (
+          <section className="quiz-contacts" aria-label="Quiz contact">
+            <h2>Quiz contact</h2>
+            <ul>
+              {quizContacts.map((person) => {
+                const email = mailHref(person.email);
+                const phone = telHref(person.phone);
+                return (
+                  <li key={person.user_id}>
+                    <strong>{person.name || 'Name not listed'}</strong>
+                    {person.eligible === false ? <span className="pill">Did not pass</span> : null}
+                    {email ? <a href={email}>{person.email}</a> : null}
+                    {phone ? <a href={phone}>{person.phone}</a> : <span>No phone saved</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null}
         <p className="lede">
           {region
             ? level

@@ -450,17 +450,19 @@ export function useCloudApplication({ account, quiz, application, setApplication
   return { phase: cloudOn || phase === 'error' ? phase : 'loading', message };
 }
 
-export async function recordApplicationStart(account) {
+export async function recordApplicationStart(account, eligible = true) {
   const email = String(account?.email || '').trim().toLowerCase();
   if (!account?.id || !email.includes('@')) return;
   const name = String(account.name || '').replace(/\s+/g, ' ').trim().slice(0, 120);
-  await supabase.from('application_starts').upsert(
-    { user_id: account.id, email, name },
+  const phone = String(account.phone || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const saved = await supabase.from('application_starts').upsert(
+    { user_id: account.id, email, name, phone, eligible: Boolean(eligible) },
     { onConflict: 'user_id' },
   );
-}
-
-export async function clearApplicationStart(userId) {
-  if (!userId) return;
-  await supabase.from('application_starts').delete().eq('user_id', userId);
+  if (saved.error && /column|schema cache/i.test(saved.error.message || '')) {
+    await supabase.from('application_starts').upsert(
+      { user_id: account.id, email, name },
+      { onConflict: 'user_id' },
+    );
+  }
 }

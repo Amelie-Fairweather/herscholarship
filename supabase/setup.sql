@@ -35,10 +35,18 @@ create table if not exists public.application_starts (
   user_id uuid primary key references auth.users (id) on delete cascade,
   email text not null,
   name text not null default '',
+  phone text not null default '',
+  eligible boolean not null default true,
   started_at timestamptz not null default now(),
   constraint application_starts_email_check check (position('@' in email) > 1),
   constraint application_starts_name_check check (char_length(name) <= 120)
 );
+
+alter table public.application_starts add column if not exists phone text not null default '';
+alter table public.application_starts add column if not exists eligible boolean not null default true;
+alter table public.application_starts drop constraint if exists application_starts_phone_check;
+alter table public.application_starts
+  add constraint application_starts_phone_check check (char_length(phone) <= 40);
 
 -- Two files can share a number if they were submitted before this index existed.
 -- The earliest submitted file keeps the number. Each extra copy gets a new one.
@@ -541,10 +549,11 @@ create policy "owner deletes start"
   using (user_id = auth.uid());
 
 drop policy if exists "adults read starts" on public.application_starts;
-create policy "adults read starts"
+drop policy if exists "readers read starts" on public.application_starts;
+create policy "readers read starts"
   on public.application_starts for select
   to authenticated
-  using (public.reader_kind() = 'adult');
+  using (public.reader_kind() is not null);
 
 create or replace function public.started_count()
 returns integer
@@ -555,7 +564,7 @@ set search_path = public
 as $$
   select case
     when public.reader_kind() is null then 0
-    else (select count(*)::integer from public.application_starts)
+    else (select count(*)::integer from public.application_starts where eligible)
   end;
 $$;
 
@@ -664,5 +673,6 @@ on conflict (email) do update set kind = excluded.kind;
 
 update public.readers set email = lower(email) where email <> lower(email);
 
--- Add a student reader. Phone numbers stay with adult readers. Financial answers are visible to every reader:
+-- Add a student reader. Quiz name, email, and phone are visible to every reader.
+-- Parent phone numbers on a submitted file stay with adult readers. Financial answers are visible to every reader:
 -- insert into public.readers (email, kind) values ('reader@school.edu', 'student');
