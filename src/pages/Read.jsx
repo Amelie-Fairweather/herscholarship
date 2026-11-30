@@ -136,16 +136,6 @@ export default function Read({ account, readerKind }) {
     }
     setLoadError('');
     setFiles(data || []);
-    const started = await supabase.rpc('started_count');
-    setStartedCount(started.error ? null : Number(started.data) || 0);
-    let startRes = await supabase
-      .from('application_starts')
-      .select('user_id, name, email, phone, eligible, started_at')
-      .order('started_at', { ascending: true });
-    if (startRes.error && /column|schema cache/i.test(startRes.error.message || '')) {
-      startRes = await supabase.from('application_starts').select('user_id, name, email, started_at').order('started_at', { ascending: true });
-    }
-    setQuizContacts(startRes.error ? [] : startRes.data || []);
     setSelectedId((current) => keepId || current || null);
     if (data?.length) {
       const ids = data.map((file) => file.user_id);
@@ -178,8 +168,30 @@ export default function Read({ account, readerKind }) {
     }
   }
 
+  async function loadStarts() {
+    const started = await supabase.rpc('started_count');
+    let startRes = await supabase
+      .from('application_starts')
+      .select('user_id, name, email, phone, eligible, started_at')
+      .order('started_at', { ascending: true });
+    if (startRes.error && /column|schema cache/i.test(startRes.error.message || '')) {
+      startRes = await supabase.from('application_starts').select('user_id, name, email, started_at').order('started_at', { ascending: true });
+    }
+    const people = startRes.error ? null : startRes.data || [];
+    if (people) setQuizContacts(people);
+    if (people) setStartedCount(people.length);
+    else if (!started.error) setStartedCount(Number(started.data) || 0);
+  }
+
   useEffect(() => {
     loadFiles();
+    loadStarts();
+    const timer = setInterval(loadStarts, 15000);
+    window.addEventListener('focus', loadStarts);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', loadStarts);
+    };
   }, [readerKind]);
 
   const scored = useMemo(

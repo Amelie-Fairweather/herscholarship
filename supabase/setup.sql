@@ -564,12 +564,44 @@ set search_path = public
 as $$
   select case
     when public.reader_kind() is null then 0
-    else (select count(*)::integer from public.application_starts where eligible)
+    else (select count(*)::integer from public.application_starts)
   end;
 $$;
 
 revoke all on function public.started_count() from public;
 grant execute on function public.started_count() to authenticated;
+
+create or replace function public.record_quiz(next_name text, next_phone text, next_eligible boolean)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  mail text := lower(auth.jwt() ->> 'email');
+begin
+  if uid is null or mail is null or position('@' in mail) < 2 then
+    raise exception 'Sign in before the quiz.';
+  end if;
+  insert into public.application_starts (user_id, email, name, phone, eligible)
+  values (
+    uid,
+    mail,
+    left(btrim(regexp_replace(coalesce(next_name, ''), '\s+', ' ', 'g')), 120),
+    left(btrim(regexp_replace(coalesce(next_phone, ''), '\s+', ' ', 'g')), 40),
+    coalesce(next_eligible, false)
+  )
+  on conflict (user_id) do update
+  set email = excluded.email,
+      name = excluded.name,
+      phone = excluded.phone,
+      eligible = excluded.eligible;
+end;
+$$;
+
+revoke all on function public.record_quiz(text, text, boolean) from public;
+grant execute on function public.record_quiz(text, text, boolean) to authenticated;
 
 drop policy if exists "owner reads events" on public.status_events;
 create policy "owner reads events"

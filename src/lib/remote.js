@@ -455,14 +455,20 @@ export async function recordApplicationStart(account, eligible = true) {
   if (!account?.id || !email.includes('@')) return;
   const name = String(account.name || '').replace(/\s+/g, ' ').trim().slice(0, 120);
   const phone = String(account.phone || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const passed = Boolean(eligible);
+  const recorded = await supabase.rpc('record_quiz', {
+    next_name: name,
+    next_phone: phone,
+    next_eligible: passed,
+  });
+  if (!recorded.error) return;
   const saved = await supabase.from('application_starts').upsert(
-    { user_id: account.id, email, name, phone, eligible: Boolean(eligible) },
+    { user_id: account.id, email, name, phone, eligible: passed },
     { onConflict: 'user_id' },
   );
-  if (saved.error && /column|schema cache/i.test(saved.error.message || '')) {
-    await supabase.from('application_starts').upsert(
-      { user_id: account.id, email, name },
-      { onConflict: 'user_id' },
-    );
-  }
+  if (!saved.error) return;
+  await supabase.from('application_starts').upsert(
+    { user_id: account.id, email, name },
+    { onConflict: 'user_id' },
+  );
 }

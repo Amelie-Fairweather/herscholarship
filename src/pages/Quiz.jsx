@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Field } from "../components/Bits";
 import SchoolLookup from "../components/SchoolLookup";
 import { PER_PERSON, incomeLine, money, qualifies } from "../lib/fund";
@@ -32,6 +32,11 @@ export default function Quiz({ go, account, quiz, setSession }) {
   const [busy, setBusy] = useState(false);
 
   const math = incomeLine(form.household);
+
+  useEffect(() => {
+    if (!account?.id || !quiz) return;
+    recordApplicationStart(account, Boolean(quiz.eligible));
+  }, [account?.id, account?.email, account?.name, account?.phone, quiz?.eligible, quiz?.savedAt]);
 
   function set(key, value) {
     setForm((current) => ({ ...current, [key]: value }));
