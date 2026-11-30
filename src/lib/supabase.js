@@ -41,5 +41,8 @@ export function authMessage(error) {
   }
   if (/invalid login credentials/i.test(message)) return "That email and password do not match.";
   if (/email not confirmed/i.test(message)) return "Confirm the email first, then log in.";
+  if (/email rate limit|over_email_send_rate_limit/i.test(message)) {
+    return "Too many confirmation emails were sent in a short time. If you already got one, open it and then log in. Otherwise wait about an hour and try once.";
+  }
   return message || "The account service did not respond.";
 }
