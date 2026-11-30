@@ -417,6 +417,9 @@ time { color: var(--muted); font-size: 0.88rem; margin-left: 0.4rem; }
 .hint { font-size: 0.92rem; }
 .field.is-invalid input, .field.is-invalid textarea { border-color: #c45370; }
 .school-lookup { position: relative; }
+.school-manual { display: grid; gap: 0.35rem; }
+.school-manual input { margin-bottom: 0.35rem; }
+.school-lookup .btn-text { margin-top: 0.45rem; justify-self: start; }
 .school-picked { color: var(--rose-deep); }
 .school-results {
   position: absolute;

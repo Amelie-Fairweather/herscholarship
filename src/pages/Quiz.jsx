@@ -46,7 +46,13 @@ export default function Quiz({ go, account, quiz, setSession }) {
     event.preventDefault();
     const next = {};
     if (!form.grade) next.grade = "Choose your grade.";
-    if (!form.schoolId) next.school = "Look up your high school and choose it from the list.";
+    if (form.schoolId === "manual") {
+      if (form.school.trim().length < 2 || !form.schoolCity.trim() || !form.schoolState.trim()) {
+        next.school = "Add your high school name, city, and state or country.";
+      }
+    } else if (!form.schoolId) {
+      next.school = "Look up your high school, or enter it yourself.";
+    }
     const income = Number(String(form.income).replace(/[^0-9.]/g, ""));
     if (form.income === "" || !Number.isFinite(income) || income < 0) next.income = "Add your parents' yearly income.";
     setErrors(next);

@@ -4,8 +4,12 @@ import { parseSchoolQuery, searchHighSchools } from "../lib/schools";
 export default function SchoolLookup({ id, school, onPick }) {
   const listId = useId();
   const rootRef = useRef(null);
-  const [query, setQuery] = useState(school?.name || "");
-  const [selected, setSelected] = useState(school?.id ? school : null);
+  const [query, setQuery] = useState(school?.id === "manual" ? "" : school?.name || "");
+  const [selected, setSelected] = useState(school?.id && school.id !== "manual" ? school : null);
+  const [manual, setManual] = useState(school?.id === "manual");
+  const [manualName, setManualName] = useState(school?.id === "manual" ? school.name || "" : "");
+  const [manualCity, setManualCity] = useState(school?.id === "manual" ? school.city || "" : "");
+  const [manualState, setManualState] = useState(school?.id === "manual" ? school.state || "" : "");
   const [results, setResults] = useState([]);
   const [status, setStatus] = useState("idle");
   const [open, setOpen] = useState(false);
@@ -55,6 +59,29 @@ export default function SchoolLookup({ id, school, onPick }) {
     return () => document.removeEventListener("pointerdown", onPointer);
   }, []);
 
+  function publishManual(next) {
+    const name = next.name.trim();
+    if (name.length < 2) {
+      onPick(null);
+      return;
+    }
+    onPick({
+      id: "manual",
+      name,
+      city: next.city.trim(),
+      state: next.state.trim(),
+      kind: "Entered",
+    });
+  }
+
+  function startManual() {
+    const name = manualName || query.trim();
+    setManual(true);
+    setOpen(false);
+    setManualName(name);
+    publishManual({ name, city: manualCity, state: manualState });
+  }
+
   function choose(next) {
     setSelected(next);
     setQuery(next.name);
@@ -89,7 +116,65 @@ export default function SchoolLookup({ id, school, onPick }) {
     }
   }
 
-  const showList = open && status !== "idle";
+  const showList = open && status !== "idle" && !manual;
+
+  if (manual) {
+    return (
+      <div className="school-manual">
+        <label className="hint" htmlFor={`${id}-name`}>
+          School name
+        </label>
+        <input
+          id={`${id}-name`}
+          value={manualName}
+          autoComplete="organization"
+          onChange={(event) => {
+            const name = event.target.value;
+            setManualName(name);
+            publishManual({ name, city: manualCity, state: manualState });
+          }}
+        />
+        <label className="hint" htmlFor={`${id}-city`}>
+          City
+        </label>
+        <input
+          id={`${id}-city`}
+          value={manualCity}
+          autoComplete="address-level2"
+          onChange={(event) => {
+            const city = event.target.value;
+            setManualCity(city);
+            publishManual({ name: manualName, city, state: manualState });
+          }}
+        />
+        <label className="hint" htmlFor={`${id}-state`}>
+          State or country
+        </label>
+        <input
+          id={`${id}-state`}
+          value={manualState}
+          autoComplete="address-level1"
+          onChange={(event) => {
+            const state = event.target.value;
+            setManualState(state);
+            publishManual({ name: manualName, city: manualCity, state });
+          }}
+        />
+        <button
+          type="button"
+          className="btn-text"
+          onClick={() => {
+            setManual(false);
+            setQuery("");
+            setSelected(null);
+            onPick(null);
+          }}
+        >
+          Search the list instead
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="school-lookup" ref={rootRef}>
@@ -117,11 +202,18 @@ export default function SchoolLookup({ id, school, onPick }) {
       ) : (
         <p className="hint">Type at least three letters, then choose your school. Add a state, like “Lincoln, NE”, if several match.</p>
       )}
+      <button type="button" className="btn-text" onClick={startManual}>
+        Enter it yourself
+      </button>
       {showList ? (
         <ul className="school-results" id={listId} role="listbox">
           {status === "loading" ? <li className="school-note">Looking up schools…</li> : null}
           {status === "error" ? <li className="school-note">The school directory didn’t answer. Try the search again.</li> : null}
-          {status === "empty" ? <li className="school-note">No schools match that. Try a shorter name or add the state.</li> : null}
+          {status === "empty" ? (
+            <li className="school-note">
+              No schools match that. Try a shorter name, add the state, or enter it yourself.
+            </li>
+          ) : null}
           {results.map((schoolRow, index) => (
             <li key={schoolRow.id}>
               <button
