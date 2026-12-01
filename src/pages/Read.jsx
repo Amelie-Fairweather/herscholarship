@@ -6,6 +6,7 @@ import {
   STATUS_META,
   activityItems,
   activityLabel,
+  activityTiming,
   formatBytes,
   gpaScaleLabel,
   linkLabel,
@@ -815,6 +816,7 @@ function FileSheet({
             <article key={entry.id} className="read-activity">
               <p className="eyebrow">{activityLabel(activity.id)}</p>
               <h4>{entry.title || 'Untitled'}</h4>
+              {activityTiming(entry) ? <p className="hint">{activityTiming(entry)}</p> : null}
               <p>{entry.impact}</p>
             </article>
           )),

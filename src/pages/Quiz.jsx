@@ -51,7 +51,7 @@ export default function Quiz({ go, account, quiz, setSession }) {
         next.school = "Add your high school name, city, and state or country.";
       }
     } else if (!form.schoolId) {
-      next.school = "Look up your high school, or enter it yourself.";
+      next.school = "Look up your high school, or choose Other and type it.";
     }
     const income = Number(String(form.income).replace(/[^0-9.]/g, ""));
     if (form.income === "" || !Number.isFinite(income) || income < 0) next.income = "Add your parents' yearly income.";

@@ -419,7 +419,31 @@ time { color: var(--muted); font-size: 0.88rem; margin-left: 0.4rem; }
 .school-lookup { position: relative; }
 .school-manual { display: grid; gap: 0.35rem; }
 .school-manual input { margin-bottom: 0.35rem; }
-.school-lookup .btn-text { margin-top: 0.45rem; justify-self: start; }
+.school-lookup .btn-text,
+.school-manual .btn-text { margin-top: 0.45rem; justify-self: start; }
+.school-other {
+  width: 100%;
+  text-align: left;
+  border: 1.5px solid var(--line);
+  background: white;
+  border-radius: 16px;
+  padding: 0.7rem 0.85rem;
+  display: grid;
+  gap: 0.1rem;
+  margin-top: 0.55rem;
+}
+.school-other strong { font-size: 1rem; font-weight: 620; }
+.school-other small { color: var(--ink-soft); font-size: 0.86rem; }
+.school-other:hover { background: #fff1f4; }
+.school-results .school-other-row {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  border-top: 1px solid var(--line);
+  margin: 0.15rem -0.35rem -0.35rem;
+  padding: 0.25rem 0.35rem 0.15rem;
+}
+.school-results .school-other-row button { margin: 0; }
 .school-picked { color: var(--rose-deep); }
 .school-results {
   position: absolute;
@@ -536,6 +560,15 @@ time { color: var(--muted); font-size: 0.88rem; margin-left: 0.4rem; }
 .activity-head em { font-style: normal; color: var(--rose-deep); font-weight: 600; white-space: nowrap; }
 .activity .slot-tray { margin: 0.35rem 1rem 0.2rem; }
 .activity-entry { display: grid; gap: 0.7rem; padding-top: 0.4rem; border-top: 1px solid var(--line); }
+.activity-time { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+.grade-picks { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.grade-picks button {
+  border: 1.5px solid var(--line);
+  background: white;
+  border-radius: 999px;
+  padding: 0.4rem 0.8rem;
+}
+.grade-picks button.is-picked { background: var(--rose-deep); color: white; border-color: transparent; }
 .activity-add { justify-self: start; }
 .activity-list { display: grid; gap: 0.6rem; }
 .activity { border: 1.5px solid var(--line); border-radius: 20px; background: white; overflow: hidden; }
@@ -718,7 +751,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.5; }
   .step-link { white-space: nowrap; background: white; }
   .step-full, .step-link small { display: none; }
   .step-short { display: inline; font-weight: 600; }
-  .read-places, .split-fields, .choice-grid.two, .word-boxes { grid-template-columns: 1fr; }
+  .read-places, .split-fields, .choice-grid.two, .word-boxes, .activity-time { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .facts, .stations, .feed-preview, .timeline, .slot-tray, .read-list { grid-template-columns: 1fr; }

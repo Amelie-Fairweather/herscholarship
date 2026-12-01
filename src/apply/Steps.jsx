@@ -9,8 +9,10 @@ import {
   LIMITS,
   LINK_TYPES,
   MAKE_KINDS,
+  ACTIVITY_GRADES,
   activityItems,
   activityLabel,
+  activityTiming,
   formatBytes,
   gpaLimit,
   gpaScaleLabel,
@@ -575,6 +577,7 @@ export function AcademicsStep({ app, setSection, error, account }) {
 export function ActivitiesStep({ app, setSection, error }) {
   function write(id, list) {
     setSection('activities', {
+      ...app.activities,
       entries: { ...app.activities.entries, [id]: list },
     });
   }
@@ -593,7 +596,7 @@ export function ActivitiesStep({ app, setSection, error }) {
         <h2>Activities</h2>
         <p>
           Each area holds up to four. A job, a volunteer shift, and care at home belong here as much as a school role.
-          Every activity needs a statement of impact in 150 characters or fewer.
+          Every activity needs hours per week, weeks per year, the grades you did it, and a statement of impact in 150 characters or fewer.
         </p>
       </header>
       {error('selected') ? <p className="field-error">{error('selected')}</p> : null}
@@ -638,6 +641,64 @@ export function ActivitiesStep({ app, setSection, error }) {
                         onChange={(event) => updateItem(activity.id, entry.id, { title: event.target.value })}
                       />
                     </Field>
+                    <div className="activity-time">
+                      <Field
+                        id={`hours-${activity.id}-${entry.id}`}
+                        label="Hours per week"
+                        error={error(`hours-${activity.id}-${entry.id}`)}
+                      >
+                        <input
+                          id={`hours-${activity.id}-${entry.id}`}
+                          inputMode="numeric"
+                          value={entry.hoursPerWeek}
+                          onChange={(event) =>
+                            updateItem(activity.id, entry.id, {
+                              hoursPerWeek: event.target.value.replace(/\D/g, '').slice(0, 3),
+                            })
+                          }
+                        />
+                      </Field>
+                      <Field
+                        id={`weeks-${activity.id}-${entry.id}`}
+                        label="Weeks per year"
+                        error={error(`weeks-${activity.id}-${entry.id}`)}
+                      >
+                        <input
+                          id={`weeks-${activity.id}-${entry.id}`}
+                          inputMode="numeric"
+                          value={entry.weeksPerYear}
+                          onChange={(event) =>
+                            updateItem(activity.id, entry.id, {
+                              weeksPerYear: event.target.value.replace(/\D/g, '').slice(0, 2),
+                            })
+                          }
+                        />
+                      </Field>
+                    </div>
+                    <Field label="Grades" error={error(`grades-${activity.id}-${entry.id}`)}>
+                      <div className="grade-picks" role="group" aria-label="Grades when you did this activity">
+                        {ACTIVITY_GRADES.map((grade) => {
+                          const picked = entry.grades.includes(grade);
+                          return (
+                            <button
+                              key={grade}
+                              type="button"
+                              className={picked ? 'is-picked' : ''}
+                              aria-pressed={picked}
+                              onClick={() =>
+                                updateItem(activity.id, entry.id, {
+                                  grades: picked
+                                    ? entry.grades.filter((item) => item !== grade)
+                                    : [...entry.grades, grade].sort((a, b) => Number(a) - Number(b)),
+                                })
+                              }
+                            >
+                              {grade}th
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </Field>
                     <Field
                       id={`impact-${activity.id}-${entry.id}`}
                       label="Statement of impact"
@@ -668,7 +729,12 @@ export function ActivitiesStep({ app, setSection, error }) {
                   <button
                     type="button"
                     className="btn btn-ghost btn-small activity-add"
-                    onClick={() => write(activity.id, [...list, { id: uid(), title: '', impact: '' }])}
+                    onClick={() =>
+                      write(activity.id, [
+                        ...list,
+                        { id: uid(), title: '', impact: '', hoursPerWeek: '', weeksPerYear: '', grades: [] },
+                      ])
+                    }
                   >
                     {list.length ? 'Add another' : 'Add an activity'}
                   </button>
@@ -1169,6 +1235,7 @@ export function ReviewStep({ app, go, locked }) {
             <article key={entry.id} className="read-activity">
               <p className="eyebrow">{activityLabel(activity.id)}</p>
               <h4>{entry.title || 'Untitled'}</h4>
+              {activityTiming(entry) ? <p className="hint">{activityTiming(entry)}</p> : null}
               <p>{entry.impact}</p>
             </article>
           )),

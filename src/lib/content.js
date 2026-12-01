@@ -321,6 +321,9 @@ export function sampleApplication() {
           {
             id: 'sample-school',
             title: 'Debate captain',
+            hoursPerWeek: '6',
+            weeksPerYear: '36',
+            grades: ['11', '12'],
             impact:
               'I opened novice debate so younger students could compete without already knowing the club. Twelve finished the season.',
           },
@@ -329,6 +332,9 @@ export function sampleApplication() {
           {
             id: 'sample-volunteer',
             title: 'Saturday library holds',
+            hoursPerWeek: '3',
+            weeksPerYear: '40',
+            grades: ['10', '11', '12'],
             impact:
               'I shelve holds on Saturdays and call patrons when their books arrive. Most are older and do not use the app.',
           },
@@ -337,6 +343,9 @@ export function sampleApplication() {
           {
             id: 'sample-family',
             title: 'Care for my brother',
+            hoursPerWeek: '14',
+            weeksPerYear: '52',
+            grades: ['9', '10', '11', '12'],
             impact:
               'I get my brother to school and the clinic, and I translate the forms. Homework starts after that, around nine.',
           },
@@ -552,6 +561,13 @@ export function formatBytes(size) {
 
 export const ACTIVITY_LIMIT = 4;
 
+export const ACTIVITY_GRADES = ['9', '10', '11', '12'];
+
+export function activityGrades(value) {
+  const picked = new Set((Array.isArray(value) ? value : []).map((grade) => String(grade)));
+  return ACTIVITY_GRADES.filter((grade) => picked.has(grade));
+}
+
 export function activityItems(entries, id) {
   const raw = entries?.[id];
   const list = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [raw] : [];
@@ -559,7 +575,21 @@ export function activityItems(entries, id) {
     id: String(item?.id || `${id}-${index}`),
     title: String(item?.title || ''),
     impact: String(item?.impact || ''),
+    hoursPerWeek: item?.hoursPerWeek == null ? '' : String(item.hoursPerWeek),
+    weeksPerYear: item?.weeksPerYear == null ? '' : String(item.weeksPerYear),
+    grades: activityGrades(item?.grades),
   }));
+}
+
+export function activityTiming(entry) {
+  const hours = String(entry?.hoursPerWeek || '').trim();
+  const weeks = String(entry?.weeksPerYear || '').trim();
+  const grades = activityGrades(entry?.grades);
+  const parts = [];
+  if (hours) parts.push(`${hours} ${hours === '1' ? 'hour' : 'hours'} a week`);
+  if (weeks) parts.push(`${weeks} ${weeks === '1' ? 'week' : 'weeks'} a year`);
+  if (grades.length) parts.push(`Grades ${grades.map((grade) => `${grade}th`).join(', ')}`);
+  return parts.join(' · ');
 }
 
 export function activityLabel(id) {

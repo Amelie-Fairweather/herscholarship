@@ -70,12 +70,12 @@ export default function SchoolLookup({ id, school, onPick }) {
       name,
       city: next.city.trim(),
       state: next.state.trim(),
-      kind: "Entered",
+      kind: "Other",
     });
   }
 
   function startManual() {
-    const name = manualName || query.trim();
+    const name = query.trim() || manualName;
     setManual(true);
     setOpen(false);
     setManualName(name);
@@ -103,16 +103,18 @@ export default function SchoolLookup({ id, school, onPick }) {
       setOpen(false);
       return;
     }
-    if (!open || status === "loading" || !results.length) return;
+    if (!open || status === "loading") return;
+    const count = results.length + 1;
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActive((current) => (current + 1) % results.length);
+      setActive((current) => (current + 1) % count);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActive((current) => (current - 1 + results.length) % results.length);
+      setActive((current) => (current - 1 + count) % count);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      choose(results[active] || results[0]);
+      if (active >= results.length) startManual();
+      else choose(results[active]);
     }
   }
 
@@ -121,6 +123,7 @@ export default function SchoolLookup({ id, school, onPick }) {
   if (manual) {
     return (
       <div className="school-manual">
+        <p className="hint">Other. Type your high school the way it should appear.</p>
         <label className="hint" htmlFor={`${id}-name`}>
           School name
         </label>
@@ -167,6 +170,9 @@ export default function SchoolLookup({ id, school, onPick }) {
             setManual(false);
             setQuery("");
             setSelected(null);
+            setManualName("");
+            setManualCity("");
+            setManualState("");
             onPick(null);
           }}
         >
@@ -184,7 +190,9 @@ export default function SchoolLookup({ id, school, onPick }) {
         aria-expanded={showList}
         aria-controls={listId}
         aria-autocomplete="list"
-        aria-activedescendant={showList && results[active] ? `${listId}-${active}` : undefined}
+        aria-activedescendant={
+          !showList ? undefined : active === results.length ? `${listId}-other` : results[active] ? `${listId}-${active}` : undefined
+        }
         placeholder="Search by school name"
         autoComplete="off"
         value={query}
@@ -202,17 +210,16 @@ export default function SchoolLookup({ id, school, onPick }) {
       ) : (
         <p className="hint">Type at least three letters, then choose your school. Add a state, like “Lincoln, NE”, if several match.</p>
       )}
-      <button type="button" className="btn-text" onClick={startManual}>
-        Enter it yourself
+      <button type="button" className="school-other" onClick={startManual}>
+        <strong>Other</strong>
+        <small>My school is not listed. I’ll type the name, city, and state.</small>
       </button>
       {showList ? (
         <ul className="school-results" id={listId} role="listbox">
           {status === "loading" ? <li className="school-note">Looking up schools…</li> : null}
           {status === "error" ? <li className="school-note">The school directory didn’t answer. Try the search again.</li> : null}
           {status === "empty" ? (
-            <li className="school-note">
-              No schools match that. Try a shorter name, add the state, or enter it yourself.
-            </li>
+            <li className="school-note">No schools match that. Choose Other and type it.</li>
           ) : null}
           {results.map((schoolRow, index) => (
             <li key={schoolRow.id}>
@@ -233,6 +240,23 @@ export default function SchoolLookup({ id, school, onPick }) {
               </button>
             </li>
           ))}
+          {status !== "loading" ? (
+            <li className="school-other-row">
+              <button
+                type="button"
+                id={`${listId}-other`}
+                role="option"
+                aria-selected={active === results.length}
+                className={active === results.length ? "is-active" : ""}
+                onMouseEnter={() => setActive(results.length)}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={startManual}
+              >
+                <strong>Other</strong>
+                <small>My school is not listed. I’ll type the name, city, and state.</small>
+              </button>
+            </li>
+          ) : null}
         </ul>
       ) : null}
     </div>

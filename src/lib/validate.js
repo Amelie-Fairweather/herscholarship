@@ -148,6 +148,17 @@ function activityProblems(app) {
       } else if (entry.impact.length > LIMITS.impact) {
         out.push(issue('activities', `impact-${activity.id}-${entry.id}`, 'Keep each statement of impact to 150 characters.'));
       }
+      const hours = Number(entry.hoursPerWeek);
+      if (!String(entry.hoursPerWeek || '').trim() || !Number.isInteger(hours) || hours < 1 || hours > 168) {
+        out.push(issue('activities', `hours-${activity.id}-${entry.id}`, 'Add hours per week, from 1 to 168.'));
+      }
+      const weeks = Number(entry.weeksPerYear);
+      if (!String(entry.weeksPerYear || '').trim() || !Number.isInteger(weeks) || weeks < 1 || weeks > 52) {
+        out.push(issue('activities', `weeks-${activity.id}-${entry.id}`, 'Add weeks per year, from 1 to 52.'));
+      }
+      if (!entry.grades.length) {
+        out.push(issue('activities', `grades-${activity.id}-${entry.id}`, 'Choose each grade when you did this activity.'));
+      }
     });
   });
   if (total === 0) {
